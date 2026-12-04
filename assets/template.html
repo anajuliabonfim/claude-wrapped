@@ -142,17 +142,8 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .foot{font:500 2.4cqw/1.35 var(--mono);opacity:.65;margin-top:3cqw}
 .paused-ind{position:absolute;inset:0;display:none;place-items:center;z-index:45;pointer-events:none}
 .paused .paused-ind{display:grid}
-/* slide export picker */
-.xpanel{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;padding:14cqw 8cqw 8cqw;background:#121110;color:#F3EEE3}
-.xpanel[hidden],.xpanel [hidden]{display:none!important}
-.xlist{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:.6cqw 3cqw;margin-top:2.4cqw}
-.xlist label{display:flex;align-items:center;gap:2cqw;font-weight:700;font-size:3.3cqw;line-height:1.1;cursor:pointer;padding:1.2cqw 0}
-.xlist input{width:4.4cqw;height:4.4cqw;flex:none;accent-color:#C8F43A;cursor:pointer}
-.xtools{display:flex;gap:4cqw;margin-top:2.6cqw;font:700 2.8cqw/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
-.xtools button{all:unset;cursor:pointer;opacity:.75;text-decoration:underline;text-underline-offset:.6cqw}
-.xpanel .actions{margin-top:3cqw}
-.actions.second{margin-top:2.4cqw}
 .paused-ind span{background:rgba(0,0,0,.55);color:#fff;font:700 3cqw/1 var(--mono);padding:3cqw 5cqw;border-radius:99cqw;letter-spacing:.1em}
+#btnSave.busy{opacity:.45;pointer-events:none}
 </style>
 </head>
 <body>
@@ -164,6 +155,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
   <div class="chrome" id="chrome">
     <span id="brandline">Claude Wrapped</span>
     <span class="btns">
+      <button id="btnSave" aria-label="Download this slide"><svg viewBox="0 0 24 24"><path d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM5 19h14v2H5z"/></svg></button>
       <button id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" id="icoPause"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
       <button id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" id="icoSound"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
     </span>
@@ -724,7 +716,6 @@ add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
     <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="${tr('Your Claude Wrapped summary card', 'O card de resumo do seu Claude Wrapped')}">
     <div class="swatches" id="swatches"></div>
     <div class="actions"><button id="saveBtn">${tr('Save image', 'Salvar imagem')}</button><button class="ghost" id="shareBtn">${tr('Share', 'Compartilhar')}</button><button class="ghost" id="replayBtn">${tr('Replay', 'Rever')}</button></div>
-    <div class="actions second"><button class="ghost" id="slidesBtn">${tr('Download slides', 'Baixar slides')}</button></div>
     ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${PT
       ? `Seu histórico ${CH ? 'do Claude Code ' : ''}começa em ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Por padrão, o Claude Code apaga sessões antigas depois de 30 dias. Coloque "cleanupPeriodDays": 400 em ~/.claude/settings.json para ter um Wrapped completo no ano que vem.`
       : `Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Claude Code clears old sessions after 30 days by default. Set "cleanupPeriodDays": 400 in ~/.claude/settings.json for a full Wrapped next year.`}</div>` : ''}
@@ -819,15 +810,15 @@ const Card = (() => {
         if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: tr(`My ${YEAR} Claude Wrapped`, `Meu Claude Wrapped ${YEAR}`), text: tr(`My ${YEAR} Claude Wrapped. Make yours with /claude-wrapped`, `Meu Claude Wrapped ${YEAR}. Faça o seu com /claude-wrapped`) }); } catch {} }
         else { el.querySelector('#saveBtn').click(); } };
       el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
-      el.querySelector('#slidesBtn').onclick = e => { e.stopPropagation(); Exporter.open(); };
       render(el);
     },
   };
 })();
 
 /* ============================== slide export (PNG, 1080x1920) ============================== */
-// Each chosen slide is copied in its finished state (counters done, bars full, no progress bar or buttons),
-// drawn through an SVG <foreignObject> onto a 1080x1920 canvas, and saved as a PNG. All of it happens in
+// The download button saves the slide on screen as a 1080x1920 PNG, like a screenshot of it in its finished
+// state (counters done, bars full), without the progress bar and the top buttons. It is drawn through an SVG
+// <foreignObject> onto a canvas. All of it happens in
 // the browser. The only network requests are for the page's own Google Fonts, so the PNGs use them too.
 const Exporter = (() => {
   // [file name EN, file name PT, label EN, label PT]
@@ -846,13 +837,13 @@ const Exporter = (() => {
     quiz: ['quiz', 'quiz', 'Quiz', 'Joguinho'], summary: ['summary', 'resumo', 'Final screen', 'Tela final'],
   };
   const EXPORT_CSS = `
-.xport{position:relative!important;left:0!important;top:0!important;transform:none!important}
+.xport{position:relative!important}
 .xport .slide{opacity:1!important}
 .xport *,.xport *::before,.xport *::after{animation:none!important;transition:none!important}
 .xport .a,.xport .pop,.xport .slideL,.xport .fade,.xport .cal i,.xport .heat i,.xport .books i{opacity:1!important;transform:none!important}
 .xport .opt.wrong{opacity:.4!important}
 `;
-  let panel, fontCss = null, busy = false, result = null;
+  let fontCss = null, busy = false;
   const blobToData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
   const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -875,10 +866,15 @@ const Exporter = (() => {
     el.querySelectorAll('[data-count]').forEach(n => { n.textContent = fmt(+n.dataset.count || 0); });
     el.querySelectorAll('[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; });
     if (s.finish) await s.finish(el);
-    const css = document.querySelector('style').textContent + EXPORT_CSS;
+    // every stylesheet on the page: a host such as the claude.ai artifact viewer can add its own before ours
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join(' ') + EXPORT_CSS;
     const body = new XMLSerializer().serializeToString(el);
+    // Lay the slide out at the size it has on this screen, then scale it up to 1080x1920, so the PNG
+    // matches what you see, line breaks included, like a screenshot. It stays sharp: it is all vector.
+    // The scale is a CSS transform inside the foreignObject: Safari ignores a viewBox scale there.
+    const st = $('#stage'), w = st.offsetWidth, h = st.offsetHeight;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><foreignObject x="0" y="0" width="1080" height="1920">`
-      + `<div xmlns="http://www.w3.org/1999/xhtml" class="stage flush xport" style="color:${P[s.theme].fg};font-family:var(--display)">`
+      + `<div xmlns="http://www.w3.org/1999/xhtml" class="stage flush xport" style="width:${w}px;height:${h}px;transform:scale(${1080 / w});transform-origin:0 0;color:${P[s.theme].fg};font-family:var(--display)">`
       + `<style>${xml(await fonts() + css)}</style>${body}<div class="grain"></div></div></foreignObject></svg>`;
     const img = new Image();
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -889,91 +885,27 @@ const Exporter = (() => {
     return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob failed')), 'image/png'));
   }
 
-  // Minimal ZIP writer (stored, no compression: PNGs are already compressed).
-  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-  async function zip(files) {
-    const parts = [], central = []; let off = 0;
-    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
-    for (const f of files) {
-      const data = new Uint8Array(await f.arrayBuffer()), name = new TextEncoder().encode(f.name), crc = crc32(data);
-      const h = new DataView(new ArrayBuffer(30));
-      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
-        .forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
-      const ch = new DataView(new ArrayBuffer(46));
-      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
-        .forEach(([o, v, n]) => n === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
-      parts.push(h, name, data); central.push(ch, name); off += 30 + name.length + data.length;
-    }
-    const size = central.reduce((a, p) => a + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
-    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4], [20, 0, 2]]
-      .forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
-    return new Blob([...parts, ...central, end], { type: 'application/zip' });
-  }
-
   const mobile = () => matchMedia('(pointer: coarse)').matches;
-  const canShareFiles = files => mobile() && !!navigator.canShare && navigator.canShare({ files });
-  const zipName = () => `claude-wrapped-${YEAR}-${tr('slides', 'slides')}.zip`;
 
-  function build() {
-    const items = [{ id: 'card', i: -1 }].concat(S.map((s, i) => ({ id: s.id, i })).filter(x => META[x.id]));
-    panel = document.createElement('div'); panel.className = 'xpanel'; panel.hidden = true;
-    panel.innerHTML = `<div class="kicker">${tr('Download slides', 'Baixar slides')}</div>
-      <div class="h3 mt1">${tr('Pick the slides to save as images.', 'Escolha os slides que viram imagem.')}</div>
-      <div class="small mt1" style="opacity:.8">${tr('Each one is a 1080x1920 PNG, made on this device.', 'Cada um vira um PNG 1080x1920, feito neste aparelho.')}</div>
-      <div class="xtools"><button id="xAll">${tr('All', 'Todos')}</button><button id="xNone">${tr('None', 'Nenhum')}</button></div>
-      <div class="xlist">${items.map(x => `<label><input type="checkbox" data-i="${x.i}" data-id="${x.id}" checked><span>${META[x.id][PT ? 3 : 2]}</span></label>`).join('')}</div>
-      <div class="small mt1" id="xStatus" style="min-height:3.6cqw;opacity:.85"></div>
-      <div class="actions"><button class="ghost" id="xCancel">${tr('Close', 'Fechar')}</button><button id="xGo"></button></div>
-      <div class="actions second" id="xMore" hidden><button class="ghost" id="xZip">${tr('Download .zip', 'Baixar .zip')}</button></div>`;
-    $('#stage').appendChild(panel);
-    const boxes = [...panel.querySelectorAll('input')], go = panel.querySelector('#xGo'), status = panel.querySelector('#xStatus');
-    const chosen = () => boxes.filter(b => b.checked);
-    const label = () => { if (busy) return; result = null; panel.querySelector('#xMore').hidden = true; status.textContent = '';
-      const n = chosen().length; go.textContent = n ? tr(`Make ${n} image${n === 1 ? '' : 's'}`, `Gerar ${n} ${n === 1 ? 'imagem' : 'imagens'}`) : tr('Pick a slide', 'Escolha um slide'); };
-    boxes.forEach(b => b.onchange = label);
-    panel.querySelector('#xAll').onclick = () => { boxes.forEach(b => b.checked = true); label(); };
-    panel.querySelector('#xNone').onclick = () => { boxes.forEach(b => b.checked = false); label(); };
-    panel.querySelector('#xCancel').onclick = () => { if (!busy) panel.hidden = true; };
-    panel.querySelector('#xZip').onclick = async () => { if (result) saveFile(await zip(result), zipName()); };
-    go.onclick = async () => {
-      if (busy) return;
-      if (result) { // second tap on a phone: open the share sheet (it needs a fresh tap)
-        try { await navigator.share({ files: result, title: tr(`My ${YEAR} Claude Wrapped`, `Meu Claude Wrapped ${YEAR}`) }); }
-        catch (err) { if (!err || err.name !== 'AbortError') saveFile(await zip(result), zipName()); }
-        return;
+  // Save the slide on screen. Phones get the share sheet (Instagram, Save image), elsewhere it downloads.
+  async function saveCurrent() {
+    const btn = $('#btnSave'); if (busy) return;
+    const i = Player.idx, was = Player.paused; busy = true; btn.classList.add('busy'); Player.pause(true);
+    try {
+      const blob = await slidePng(i);
+      const name = `${String(i + 1).padStart(2, '0')}-${(META[S[i].id] || [S[i].id, S[i].id])[PT ? 1 : 0]}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      let shared = false;
+      if (mobile() && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); shared = true; }
+        catch (err) { shared = !!err && err.name === 'AbortError'; }
       }
-      const pick = chosen(); if (!pick.length) return;
-      busy = true; go.disabled = true; const files = [];
-      try {
-        for (const [k, b] of pick.entries()) {
-          go.textContent = tr(`Making ${k + 1} of ${pick.length}...`, `Gerando ${k + 1} de ${pick.length}...`);
-          const id = b.dataset.id, i = +b.dataset.i;
-          const blob = id === 'card' ? Card.blob : await slidePng(i);
-          if (!blob) continue;
-          files.push(new File([blob], `${String(k + 1).padStart(2, '0')}-${META[id][PT ? 1 : 0]}.png`, { type: 'image/png' }));
-        }
-      } catch (err) { status.textContent = tr("Couldn't make the images in this browser. Try Chrome.", 'Não deu para gerar as imagens neste navegador. Tente no Chrome.'); }
-      busy = false; go.disabled = false;
-      if (!files.length) { label(); return; }
-      result = files;
-      if (canShareFiles(files)) {
-        go.textContent = tr(`Share ${files.length} images`, `Compartilhar ${files.length} imagens`);
-        status.textContent = tr('Ready. Share them to Instagram, or save them to Photos.', 'Prontas. Mande para o Instagram ou salve em Fotos.');
-        panel.querySelector('#xMore').hidden = false;
-      } else {
-        go.textContent = tr('Download again', 'Baixar de novo');
-        status.textContent = tr(`Saved ${files.length} images in ${zipName()}.`, `${files.length} imagens salvas em ${zipName()}.`);
-        saveFile(await zip(files), zipName());
-      }
-    };
-    label();
+      if (!shared) await saveFile(blob, name);
+    } catch (err) { console.warn('slide export failed', err); }
+    busy = false; btn.classList.remove('busy'); Player.pause(was);
   }
-  return {
-    get isOpen() { return !!panel && !panel.hidden; },
-    open() { if (!panel) build(); panel.hidden = false; },
-    slidePng, zip,
-  };
+
+  return { saveCurrent, slidePng };
 })();
 
 /* ============================== stage fit ============================== */
@@ -1043,7 +975,7 @@ const Player = (() => {
   let downAt = null;
   const release = () => { if (held) { held = false; stage.classList.toggle('paused', paused); if (!paused) Music.resume(); return true; } return false; };
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,.xpanel') || !started) { downAt = null; return; }
+    if (e.target.closest('button') || !started) { downAt = null; return; }
     downAt = { x: e.clientX }; held = false; clearTimeout(holdTimer);
     holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); Music.suspend(); }, 260);
   });
@@ -1057,9 +989,9 @@ const Player = (() => {
   stage.addEventListener('pointerleave', () => { clearTimeout(holdTimer); downAt = null; release(); });
   $('#navPrev').onclick = () => started && prev(); $('#navNext').onclick = () => started ? next() : begin();
   $('#btnPause').onclick = e => { e.stopPropagation(); setPaused(!paused); };
+  $('#btnSave').onclick = e => { e.stopPropagation(); Exporter.saveCurrent(); };
   $('#btnSound').onclick = e => { e.stopPropagation(); Music.toggle(); updateSound(); };
   document.addEventListener('keydown', e => {
-    if (Exporter.isOpen) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); started ? next() : begin(); }
     if (e.key === 'ArrowLeft') started && prev();
     if (e.key === 'p') setPaused(!paused);
@@ -1070,7 +1002,7 @@ const Player = (() => {
   show(0);
   document.getElementById('startBtn').onclick = e => { e.stopPropagation(); begin(); };
   raf = requestAnimationFrame(loop);
-  return { go: i => { if (!started) begin(); show(i); }, el: i => slides[i], resumeAfter: ms => { waitUntil = performance.now() + ms; }, get idx() { return idx; }, count: S.length };
+  return { go: i => { if (!started) begin(); show(i); }, el: i => slides[i], resumeAfter: ms => { waitUntil = performance.now() + ms; }, get idx() { return idx; }, get paused() { return paused; }, pause: p => { if (started && p !== paused) setPaused(p); }, count: S.length };
 })();
 </script>
 </body>
