@@ -97,7 +97,11 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .opt.wrong{opacity:.4;animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-2cqw)}75%{transform:translateX(2cqw)}}
 /* tiles */
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3cqw}
+.tiles.fit{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:2.4cqw}
+.tiles.fit .tile{min-height:0;overflow:hidden;padding:3.4cqw;gap:.6cqw}
+.tiles.fit .tile span{font-size:3.1cqw}
+.tiles.fit .tile em{font-size:2.2cqw}
 .tile{border-radius:4.5cqw;padding:4cqw;display:flex;flex-direction:column;gap:1cqw;min-height:30cqw}
 .tile b{font-weight:800;font-size:10cqw;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .tile span{font-weight:600;font-size:3.4cqw;line-height:1.2}
@@ -639,7 +643,7 @@ if (D.biggestDay) {
     <div class="content">
       <div class="kicker a" style="--d:.1s">${tr('The receipts', 'Os recibos')}</div>
       <div class="h2 a mt1" style="--d:.2s">${tr('We counted the little things too.', 'A gente contou as pequenas coisas também.')}</div>
-      <div class="tiles mt2" style="flex:1;grid-auto-rows:1fr">${tiles.map((t, i) => `<div class="tile pop" style="--d:${.5 + i*.22}s;background:${tc[i][0]};color:${tc[i][1]};min-height:0"><b data-count="${t.v || 0}" style="font-size:${(t.v||0) > 99999 ? 7.4 : 9.5}cqw">0</b><span>${esc(t.l)}</span><em>${esc(t.q)}</em></div>`).join('')}</div>
+      <div class="tiles fit mt2">${tiles.map((t, i) => `<div class="tile pop" style="--d:${.5 + i*.22}s;background:${tc[i][0]};color:${tc[i][1]}"><b data-count="${t.v || 0}" style="font-size:${(t.v||0) > 99999 ? 6.6 : 8.2}cqw">0</b><span>${esc(t.l)}</span><em>${esc(t.q)}</em></div>`).join('')}</div>
     </div>` });
 }
 
@@ -735,7 +739,7 @@ const Card = (() => {
     x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 70 + 16 * Math.sin(a * 6); x.lineTo(980 + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
     // header
     x.fillStyle = th.fg; x.font = M(700, 30); x.fillText(`CLAUDE WRAPPED ${YEAR}`, 80, 120);
-    if (PT) { const head = firstName ? `O ano de ${firstName}` : 'Meu ano'; x.font = F(800, fit(head, 680, 96, 52)); x.fillText(ell(head, 680), 80, 230); }
+    if (PT) { const head = firstName ? `O ano de ${firstName}` : 'Meu ano'; x.font = F(800, fit(head, 620, 96, 52)); x.fillText(ell(head, 620), 80, 230); }
     else { const nm = firstName ? `${firstName}'s year` : 'My year'; x.font = F(800, 96); x.fillText(ell(nm, 720), 80, 230); }
     x.font = F(800, 96); x.fillText(tr('with Claude', 'com o Claude'), 80, 322);
     // personality panel
