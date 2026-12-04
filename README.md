@@ -69,11 +69,7 @@ Options: `--year 2025`, `--name Alex`, `--chat <export zip>`, `--out <folder>`, 
 
 The page is saved to `~/claude-wrapped/claude-wrapped-<year>.html`. It's one file, so you can open it again any time.
 
-### Em português
-
-Add `--lang pt-BR` for a Brazilian Portuguese Wrapped: every slide, the personalities, dates, numbers and the share card. Portuguese is gendered, so `--gender f` picks the feminine forms ("A Ferramenteira") and `--gender m` the masculine ones, which are also the default. In Claude Code you can just ask: `/claude-wrapped em português`.
-
-Prompts written in Portuguese now count toward your genres and receipts ("por favor", "obrigada", "tá errado"...) in either language. Before, most of them landed in "Everything else". Translation by [Ana Júlia Bonfim](https://github.com/anajuliabonfim).
+`--lang pt-BR` builds the page in Brazilian Portuguese, and `--gender f|m` picks the feminine or masculine forms (masculine by default).
 
 ## Use the Claude app too?
 
