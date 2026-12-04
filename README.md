@@ -19,7 +19,7 @@ Up to 23 full-screen slides you tap through like a story, with a soundtrack that
 
 Along the way it also covers your top projects, Claude's toolbox, your genres, languages, your Claude clock, your biggest day, what your year would have cost at API prices, and roughly where you rank.
 
-At the end you get a 1080x1920 share card in four colors. It leaves out your prompts and project names, so it's safe to post.
+At the end you get a 1080x1920 share card in four colors. It leaves out your prompts and project names, so it's safe to post. **Download slides** saves any of the slides as 1080x1920 PNGs too: a share sheet on phones, a .zip on computers.
 
 | | | | |
 |:---:|:---:|:---:|:---:|

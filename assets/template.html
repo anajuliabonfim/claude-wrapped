@@ -141,6 +141,16 @@ body{position:relative;transition:background .8s ease}
 .foot{font:500 2.4cqw/1.35 var(--mono);opacity:.65;margin-top:3cqw}
 .paused-ind{position:absolute;inset:0;display:none;place-items:center;z-index:45;pointer-events:none}
 .paused .paused-ind{display:grid}
+/* slide export picker */
+.xpanel{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;padding:14cqw 8cqw 8cqw;background:#121110;color:#F3EEE3}
+.xpanel[hidden],.xpanel [hidden]{display:none!important}
+.xlist{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:.6cqw 3cqw;margin-top:2.4cqw}
+.xlist label{display:flex;align-items:center;gap:2cqw;font-weight:700;font-size:3.3cqw;line-height:1.1;cursor:pointer;padding:1.2cqw 0}
+.xlist input{width:4.4cqw;height:4.4cqw;flex:none;accent-color:#C8F43A;cursor:pointer}
+.xtools{display:flex;gap:4cqw;margin-top:2.6cqw;font:700 2.8cqw/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.xtools button{all:unset;cursor:pointer;opacity:.75;text-decoration:underline;text-underline-offset:.6cqw}
+.xpanel .actions{margin-top:3cqw}
+.actions.second{margin-top:2.4cqw}
 .paused-ind span{background:rgba(0,0,0,.55);color:#fff;font:700 3cqw/1 var(--mono);padding:3cqw 5cqw;border-radius:99cqw;letter-spacing:.1em}
 </style>
 </head>
@@ -343,6 +353,7 @@ add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
 // 3. First prompt
 if (D.firstPrompt) {
   const fp = D.firstPrompt;
+  const fpText = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text;
   add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
     ${shapes([{k:'grid',x:62,y:6,w:36,c:'#C8F43A',o:.5},{k:'half',x:-8,y:80,w:56,c:'#E2653A',t:15}])}
     <div class="content">
@@ -352,7 +363,8 @@ if (D.firstPrompt) {
       <div class="spacer"></div>
       <div class="body a" style="--d:1.2s">${fp.project ? (PT ? (fp.project === 'the Claude app' ? 'No <b>app do Claude</b>. ' : 'Em <b>' + esc(fp.project) + '</b>. ') : 'In <b>' + esc(fp.project) + '</b>. ') : ''}${tr('Everything after this started with that one line.', 'Tudo o que veio depois começou com essa linha.')}</div>
     </div>`,
-    enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); out.textContent = ''; let i = 0; clearInterval(this._t);
+    finish(el) { el.querySelector('#typed').textContent = fpText; },
+    enter(el) { const s = fpText; const out = el.querySelector('#typed'); out.textContent = ''; let i = 0; clearInterval(this._t);
       setTimeout(() => { this._t = setInterval(() => { out.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(this._t); }, Math.max(18, Math.min(70, 1800 / s.length))); }, 900); } });
 }
 
@@ -398,7 +410,9 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
       el.querySelector('#quizMsg').textContent = ok ? tr('Nailed it. You know yourself.', 'Acertou em cheio. Você se conhece.') : tr('Not quite. Here is the real number.', 'Quase. Este é o número real.');
-      ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+      ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; },
+    finish(el) { if (el.querySelector('.opt.right')) return;
+      el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); }); } });
 }
 
 // 6. Hours reveal
@@ -709,13 +723,26 @@ add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
     <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="${tr('Your Claude Wrapped summary card', 'O card de resumo do seu Claude Wrapped')}">
     <div class="swatches" id="swatches"></div>
     <div class="actions"><button id="saveBtn">${tr('Save image', 'Salvar imagem')}</button><button class="ghost" id="shareBtn">${tr('Share', 'Compartilhar')}</button><button class="ghost" id="replayBtn">${tr('Replay', 'Rever')}</button></div>
+    <div class="actions second"><button class="ghost" id="slidesBtn">${tr('Download slides', 'Baixar slides')}</button></div>
     ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${PT
       ? `Seu histórico ${CH ? 'do Claude Code ' : ''}começa em ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Por padrão, o Claude Code apaga sessões antigas depois de 30 dias. Coloque "cleanupPeriodDays": 400 em ~/.claude/settings.json para ter um Wrapped completo no ano que vem.`
       : `Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Claude Code clears old sessions after 30 days by default. Set "cleanupPeriodDays": 400 in ~/.claude/settings.json for a full Wrapped next year.`}</div>` : ''}
     <div class="presented">${tr('Presented by', 'Apresentado por')} <img src="${LOGO_DARK}" alt="AIS"></div>
     <div class="unofficial">${tr('An unofficial fan project. Not affiliated with Anthropic or Spotify.', 'Um projeto de fã, não oficial. Sem ligação com a Anthropic ou o Spotify.')}</div>
   </div>`,
-  enter(el) { Card.mount(el); } });
+  enter(el) { Card.mount(el); },
+  async finish(el) { const img = el.querySelector('#cardImg'), b = Card.blob;
+    if (b) img.src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } });
+
+/* ============================== saving files ============================== */
+// Inside a claude.ai artifact, a plain <a download> is blocked, so use the viewer's downloads API when it's there.
+const DOWNLOADS = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+async function saveFile(blob, filename) {
+  const dl = await DOWNLOADS;
+  if (dl) { try { await dl.save({ filename, data: blob }); return; } catch (err) { if (!err || err.code !== 'host_unavailable') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 
 /* ============================== share card (canvas, 1080x1920) ============================== */
 const Card = (() => {
@@ -781,17 +808,170 @@ const Card = (() => {
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   async function render(el) { const c = await draw(); blob = await new Promise(r => c.toBlob(r, 'image/png')); const img = el.querySelector('#cardImg'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); }
   return {
+    get blob() { return blob; },
     mount(el) {
       const sw = el.querySelector('#swatches');
       sw.innerHTML = THEMES.map((t, i) => `<button style="background:${t.bg}" class="${i === theme ? 'on' : ''}" data-i="${i}" aria-label="${t.name} theme"></button>`).join('');
       sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
-      el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `claude-wrapped-${YEAR}.png`; a.click(); };
+      el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (blob) saveFile(blob, `claude-wrapped-${YEAR}.png`); };
       el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], `claude-wrapped-${YEAR}.png`, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: tr(`My ${YEAR} Claude Wrapped`, `Meu Claude Wrapped ${YEAR}`), text: tr(`My ${YEAR} Claude Wrapped. Make yours with /claude-wrapped`, `Meu Claude Wrapped ${YEAR}. Faça o seu com /claude-wrapped`) }); } catch {} }
         else { el.querySelector('#saveBtn').click(); } };
       el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
+      el.querySelector('#slidesBtn').onclick = e => { e.stopPropagation(); Exporter.open(); };
       render(el);
     },
+  };
+})();
+
+/* ============================== slide export (PNG, 1080x1920) ============================== */
+// Each chosen slide is copied in its finished state (counters done, bars full, no progress bar or buttons),
+// drawn through an SVG <foreignObject> onto a 1080x1920 canvas, and saved as a PNG. All of it happens in
+// the browser. The only network requests are for the page's own Google Fonts, so the PNGs use them too.
+const Exporter = (() => {
+  // [file name EN, file name PT, label EN, label PT]
+  const META = {
+    card: ['card', 'card', 'Share card', 'Card final'], cover: ['cover', 'capa', 'Cover', 'Capa'], intro: ['intro', 'abertura', 'Intro', 'Abertura'],
+    first: ['first-prompt', 'primeiro-prompt', 'First prompt', 'Primeiro prompt'], days: ['days', 'dias', 'Days active', 'Dias ativos'],
+    hours: ['hours', 'horas', 'Hours', 'Horas'], words: ['words', 'palavras', 'Prompts and words', 'Prompts e palavras'],
+    'model-tease': ['model-teaser', 'suspense-modelo', 'Model teaser', 'Suspense: modelo'], model: ['model', 'modelo', 'Top model', 'Modelo favorito'],
+    projects: ['projects', 'projetos', 'Projects', 'Projetos'], chat: ['claude-app', 'app-do-claude', 'Claude app', 'App do Claude'],
+    skills: ['skills', 'skills', 'Skills', 'Skills'], tools: ['tools', 'ferramentas', 'Tools', 'Ferramentas'], usecases: ['genres', 'generos', 'Genres', 'Gêneros'],
+    langs: ['languages', 'linguagens', 'Languages', 'Linguagens'], clock: ['clock', 'relogio', 'Claude clock', 'Relógio'],
+    bigday: ['biggest-day', 'maior-dia', 'Biggest day', 'Maior dia'], receipts: ['receipts', 'recibos', 'Receipts', 'Recibos'],
+    value: ['value', 'valor', 'Value', 'Valor'], toppct: ['top-percent', 'top', 'Top percent', 'Top %'],
+    'persona-tease': ['personality-teaser', 'suspense-personalidade', 'Personality teaser', 'Suspense: personalidade'],
+    persona: ['personality', 'personalidade', 'Personality', 'Personalidade'],
+    quiz: ['quiz', 'quiz', 'Quiz', 'Joguinho'], summary: ['summary', 'resumo', 'Final screen', 'Tela final'],
+  };
+  const EXPORT_CSS = `
+.xport{position:relative!important;left:0!important;top:0!important;transform:none!important}
+.xport .slide{opacity:1!important}
+.xport *,.xport *::before,.xport *::after{animation:none!important;transition:none!important}
+.xport .a,.xport .pop,.xport .slideL,.xport .fade,.xport .cal i,.xport .heat i,.xport .books i{opacity:1!important;transform:none!important}
+.xport .opt.wrong{opacity:.4!important}
+`;
+  let panel, fontCss = null, busy = false, result = null;
+  const blobToData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+  const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // The page's Google Fonts, inlined as data URLs (latin subsets only), so text in the PNGs matches the page.
+  async function fonts() {
+    if (fontCss !== null) return fontCss;
+    try {
+      const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+      const css = await (await fetch(link.href)).text();
+      const faces = css.split('/*').filter(b => /^\s*latin(-ext)?\s*\*\//.test(b)).map(b => b.slice(b.indexOf('*/') + 2));
+      fontCss = (await Promise.all(faces.map(async f => { const m = f.match(/url\((https:[^)]+)\)/); if (!m) return '';
+        return f.replace(m[1], await blobToData(await (await fetch(m[1])).blob())); }))).join('\n');
+    } catch { fontCss = ''; } // offline or blocked: fall back to the system fonts
+    return fontCss;
+  }
+
+  async function slidePng(i) {
+    const s = S[i], el = Player.el(i).cloneNode(true);
+    el.classList.add('active');
+    el.querySelectorAll('[data-count]').forEach(n => { n.textContent = fmt(+n.dataset.count || 0); });
+    el.querySelectorAll('[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; });
+    if (s.finish) await s.finish(el);
+    const css = document.querySelector('style').textContent + EXPORT_CSS;
+    const body = new XMLSerializer().serializeToString(el);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><foreignObject x="0" y="0" width="1080" height="1920">`
+      + `<div xmlns="http://www.w3.org/1999/xhtml" class="stage flush xport" style="color:${P[s.theme].fg};font-family:var(--display)">`
+      + `<style>${xml(await fonts() + css)}</style>${body}<div class="grain"></div></div></foreignObject></svg>`;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    await new Promise(r => setTimeout(r, 80)); // let the inlined fonts settle before drawing
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    c.getContext('2d').drawImage(img, 0, 0, 1080, 1920);
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob failed')), 'image/png'));
+  }
+
+  // Minimal ZIP writer (stored, no compression: PNGs are already compressed).
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  async function zip(files) {
+    const parts = [], central = []; let off = 0;
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    for (const f of files) {
+      const data = new Uint8Array(await f.arrayBuffer()), name = new TextEncoder().encode(f.name), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
+        .forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+      const ch = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+        .forEach(([o, v, n]) => n === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+      parts.push(h, name, data); central.push(ch, name); off += 30 + name.length + data.length;
+    }
+    const size = central.reduce((a, p) => a + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4], [20, 0, 2]]
+      .forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  }
+
+  const mobile = () => matchMedia('(pointer: coarse)').matches;
+  const canShareFiles = files => mobile() && !!navigator.canShare && navigator.canShare({ files });
+  const zipName = () => `claude-wrapped-${YEAR}-${tr('slides', 'slides')}.zip`;
+
+  function build() {
+    const items = [{ id: 'card', i: -1 }].concat(S.map((s, i) => ({ id: s.id, i })).filter(x => META[x.id]));
+    panel = document.createElement('div'); panel.className = 'xpanel'; panel.hidden = true;
+    panel.innerHTML = `<div class="kicker">${tr('Download slides', 'Baixar slides')}</div>
+      <div class="h3 mt1">${tr('Pick the slides to save as images.', 'Escolha os slides que viram imagem.')}</div>
+      <div class="small mt1" style="opacity:.8">${tr('Each one is a 1080x1920 PNG, made on this device.', 'Cada um vira um PNG 1080x1920, feito neste aparelho.')}</div>
+      <div class="xtools"><button id="xAll">${tr('All', 'Todos')}</button><button id="xNone">${tr('None', 'Nenhum')}</button></div>
+      <div class="xlist">${items.map(x => `<label><input type="checkbox" data-i="${x.i}" data-id="${x.id}" checked><span>${META[x.id][PT ? 3 : 2]}</span></label>`).join('')}</div>
+      <div class="small mt1" id="xStatus" style="min-height:3.6cqw;opacity:.85"></div>
+      <div class="actions"><button class="ghost" id="xCancel">${tr('Close', 'Fechar')}</button><button id="xGo"></button></div>
+      <div class="actions second" id="xMore" hidden><button class="ghost" id="xZip">${tr('Download .zip', 'Baixar .zip')}</button></div>`;
+    $('#stage').appendChild(panel);
+    const boxes = [...panel.querySelectorAll('input')], go = panel.querySelector('#xGo'), status = panel.querySelector('#xStatus');
+    const chosen = () => boxes.filter(b => b.checked);
+    const label = () => { if (busy) return; result = null; panel.querySelector('#xMore').hidden = true; status.textContent = '';
+      const n = chosen().length; go.textContent = n ? tr(`Make ${n} image${n === 1 ? '' : 's'}`, `Gerar ${n} ${n === 1 ? 'imagem' : 'imagens'}`) : tr('Pick a slide', 'Escolha um slide'); };
+    boxes.forEach(b => b.onchange = label);
+    panel.querySelector('#xAll').onclick = () => { boxes.forEach(b => b.checked = true); label(); };
+    panel.querySelector('#xNone').onclick = () => { boxes.forEach(b => b.checked = false); label(); };
+    panel.querySelector('#xCancel').onclick = () => { if (!busy) panel.hidden = true; };
+    panel.querySelector('#xZip').onclick = async () => { if (result) saveFile(await zip(result), zipName()); };
+    go.onclick = async () => {
+      if (busy) return;
+      if (result) { // second tap on a phone: open the share sheet (it needs a fresh tap)
+        try { await navigator.share({ files: result, title: tr(`My ${YEAR} Claude Wrapped`, `Meu Claude Wrapped ${YEAR}`) }); }
+        catch (err) { if (!err || err.name !== 'AbortError') saveFile(await zip(result), zipName()); }
+        return;
+      }
+      const pick = chosen(); if (!pick.length) return;
+      busy = true; go.disabled = true; const files = [];
+      try {
+        for (const [k, b] of pick.entries()) {
+          go.textContent = tr(`Making ${k + 1} of ${pick.length}...`, `Gerando ${k + 1} de ${pick.length}...`);
+          const id = b.dataset.id, i = +b.dataset.i;
+          const blob = id === 'card' ? Card.blob : await slidePng(i);
+          if (!blob) continue;
+          files.push(new File([blob], `${String(k + 1).padStart(2, '0')}-${META[id][PT ? 1 : 0]}.png`, { type: 'image/png' }));
+        }
+      } catch (err) { status.textContent = tr("Couldn't make the images in this browser. Try Chrome.", 'Não deu para gerar as imagens neste navegador. Tente no Chrome.'); }
+      busy = false; go.disabled = false;
+      if (!files.length) { label(); return; }
+      result = files;
+      if (canShareFiles(files)) {
+        go.textContent = tr(`Share ${files.length} images`, `Compartilhar ${files.length} imagens`);
+        status.textContent = tr('Ready. Share them to Instagram, or save them to Photos.', 'Prontas. Mande para o Instagram ou salve em Fotos.');
+        panel.querySelector('#xMore').hidden = false;
+      } else {
+        go.textContent = tr('Download again', 'Baixar de novo');
+        status.textContent = tr(`Saved ${files.length} images in ${zipName()}.`, `${files.length} imagens salvas em ${zipName()}.`);
+        saveFile(await zip(files), zipName());
+      }
+    };
+    label();
+  }
+  return {
+    get isOpen() { return !!panel && !panel.hidden; },
+    open() { if (!panel) build(); panel.hidden = false; },
+    slidePng, zip,
   };
 })();
 
@@ -862,7 +1042,7 @@ const Player = (() => {
   let downAt = null;
   const release = () => { if (held) { held = false; stage.classList.toggle('paused', paused); if (!paused) Music.resume(); return true; } return false; };
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || !started) { downAt = null; return; }
+    if (e.target.closest('button,.xpanel') || !started) { downAt = null; return; }
     downAt = { x: e.clientX }; held = false; clearTimeout(holdTimer);
     holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); Music.suspend(); }, 260);
   });
@@ -878,6 +1058,7 @@ const Player = (() => {
   $('#btnPause').onclick = e => { e.stopPropagation(); setPaused(!paused); };
   $('#btnSound').onclick = e => { e.stopPropagation(); Music.toggle(); updateSound(); };
   document.addEventListener('keydown', e => {
+    if (Exporter.isOpen) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); started ? next() : begin(); }
     if (e.key === 'ArrowLeft') started && prev();
     if (e.key === 'p') setPaused(!paused);
@@ -888,7 +1069,7 @@ const Player = (() => {
   show(0);
   document.getElementById('startBtn').onclick = e => { e.stopPropagation(); begin(); };
   raf = requestAnimationFrame(loop);
-  return { go: i => { if (!started) begin(); show(i); }, resumeAfter: ms => { waitUntil = performance.now() + ms; }, get idx() { return idx; }, count: S.length };
+  return { go: i => { if (!started) begin(); show(i); }, el: i => slides[i], resumeAfter: ms => { waitUntil = performance.now() + ms; }, get idx() { return idx; }, count: S.length };
 })();
 </script>
 </body>
